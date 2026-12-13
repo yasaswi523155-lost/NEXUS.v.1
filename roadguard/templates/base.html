@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Local-first ROADGUARD AI road safety dashboard.">
+    <title>{% block title %}ROADGUARD AI{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/roadguard.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('main.landing') }}">ROADGUARD <span>AI</span></a>
+      <div class="topbar-meta">
+        <span class="local-badge"><i aria-hidden="true"></i> LOCAL DEVELOPMENT</span>
+        <span class="demo-badge">DEMO MODE · SIMULATED VALUES</span>
+        <span class="connection-state" id="backend-device-state">DEVICES NOT CONNECTED</span>
+      </div>
+    </header>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <p class="nav-heading">WORKSPACE</p>
+        <nav class="primary-nav" aria-label="Main navigation">
+          {% for item in navigation %}
+          <a class="nav-link{% if request.path == item.href %} active{% endif %}"
+             href="{{ item.href }}"{% if request.path == item.href %} aria-current="page"{% endif %}>
+            {{ item.label }}
+          </a>
+          {% endfor %}
+        </nav>
+      </aside>
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+    <footer>Local-first prototype · Webcam opens only when requested; DEMO values are fictional.</footer>
+    <script>
+      async function refreshRoadguardStatus() {
+        try {
+          const response = await fetch("/api/roadguard/status");
+          if (!response.ok) return;
+          const status = await response.json();
+          const label = document.getElementById("backend-device-state");
+          if (!label) return;
+          const devices = Array.isArray(status.devices) ? status.devices : [];
+          const connected = devices.some((device) => device.connection_state === "CONNECTED");
+          label.textContent = connected ? "ESP32 CONNECTED" : "DEVICES NOT CONNECTED";
+        } catch (error) {
+          const label = document.getElementById("backend-device-state");
+          if (label) label.textContent = "BACKEND UNAVAILABLE";
+        }
+      }
+      refreshRoadguardStatus();
+      setInterval(refreshRoadguardStatus, 5000);
+    </script>
+  </body>
+</html>

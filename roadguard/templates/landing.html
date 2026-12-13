@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}ROADGUARD AI · Local road safety{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">EDGE-FIRST ROAD SAFETY PLATFORM</p>
+  <h1>Safer roads start with <span>clear signals.</span></h1>
+  <p class="lead">ROADGUARD AI is a local-first engineering project for combining road sensors, privacy-aware edge processing, risk estimates, and safety alerts.</p>
+  <div class="hero-actions">
+    <a class="button-primary" href="{{ url_for('main.dashboard') }}">Open dashboard <span aria-hidden="true">→</span></a>
+    <a class="button-secondary" href="{{ url_for('main.section', slug='login') }}">Operator sign in</a>
+  </div>
+  <div class="notice" role="status">
+    <strong>DEVELOPMENT STATUS.</strong>
+    This phase contains interface placeholders only. No cameras, sensors, models, or hardware outputs are active.
+  </div>
+</section>
+
+<section class="content-panel">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">PLANNED CAPABILITIES</p>
+      <h2>Six coordinated modules</h2>
+    </div>
+    <span class="status-pill">NOT IMPLEMENTED</span>
+  </div>
+  <div class="module-grid">
+    {% for code, name, status in modules %}
+    <article class="module-card">
+      <span class="module-code">{{ code }}</span>
+      <h3>{{ name }}</h3>
+      <span class="status-pill">{{ status }}</span>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="content-panel two-column">
+  <div>
+    <p class="eyebrow">EDGE PROCESSING</p>
+    <h2>Designed for local operation</h2>
+    <p class="body-copy">The intended architecture processes camera data locally, validates sensor inputs, and stores anonymous event metadata by default.</p>
+  </div>
+  <div>
+    <p class="eyebrow">PLANNED HARDWARE</p>
+    <h2>Raspberry Pi 5 + ESP32</h2>
+    <p class="body-copy">Road and driver cameras, GPS, distance and visibility sensors, and fail-safe alert outputs are planned. None are connected in this build.</p>
+  </div>
+</section>
+{% endblock %}

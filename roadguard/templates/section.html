@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} · ROADGUARD AI{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <p class="eyebrow">{{ page.eyebrow }}</p>
+  <h1>{{ page.title }}</h1>
+  <p class="lead">{{ page.description }}</p>
+</section>
+
+<div class="notice" role="status">
+  {% if slug == 'analytics' %}
+  <strong>DATA PROVENANCE.</strong> {{ page.notice }}
+  {% else %}
+  <strong>PLACEHOLDER STATUS.</strong> {{ page.notice }}
+  {% endif %}
+</div>
+
+{% if slug != 'login' %}
+<section class="content-panel demo-panel" data-demo-page="{{ slug }}">
+  <div class="section-title">
+    <div><p class="eyebrow">SHARED RANDOM SIMULATION</p><h2>Live demo data</h2></div>
+    <span class="status-pill">SIMULATED · NOT REAL SENSOR OR AI DATA</span>
+  </div>
+  <div class="testing-controls">
+    <button type="button" data-demo-action="start">Start</button>
+    <button type="button" data-demo-action="pause">Pause</button>
+    <button type="button" data-demo-action="resume">Resume</button>
+    <button type="button" data-demo-action="reset">Reset</button>
+    <label>Scenario
+      <select id="demo-scenario">
+        {% for scenario in ['NORMAL_ROAD', 'DROWSY_DRIVING', 'HIGH_VIBRATION', 'PEDESTRIAN_CROSSING', 'ANIMAL_CROSSING', 'SENSOR_FAILURE', 'EMERGENCY', 'RANDOM_MODE'] %}
+        <option value="{{ scenario }}">{{ scenario.replace('_', ' ') }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  {% if slug == 'analytics' %}
+  <div class="analytics-controls">
+    <label for="analytics-period">History window</label>
+    <select id="analytics-period">
+      <option value="24h">Last 24 hours</option>
+      <option value="7d">Last 7 days</option>
+      <option value="30d">Last 30 days</option>
+    </select>
+    <span id="analytics-source-note">Live API data when available; demo series are synthetic.</span>
+  </div>
+  <div class="analytics-grid">
+    <article class="chart-card">
+      <h3>Risk trend <span>SIMULATED DEMO</span></h3>
+      <svg id="demo-risk-chart" viewBox="0 0 640 220" role="img" aria-label="Simulated risk score over recent demo events"></svg>
+    </article>
+    <article class="chart-card">
+      <h3>Risk distribution <span>RECORDED API / DEMO</span></h3>
+      <div id="risk-distribution-chart"></div>
+    </article>
+    <article class="chart-card">
+      <h3>Obstacle distance <span>VALIDATED API TELEMETRY</span></h3>
+      <svg id="sensor-distance-chart" viewBox="0 0 640 220" role="img" aria-label="Validated ESP32 obstacle distance history"></svg>
+      <p id="sensor-chart-empty" class="chart-empty">No validated ESP32 history in this period.</p>
+    </article>
+  </div>
+  <section class="weather-card" aria-labelledby="weather-heading">
+    <div>
+      <p class="eyebrow">PUBLIC REAL-WORLD CONTEXT</p>
+      <h3 id="weather-heading">Current weather</h3>
+      <p class="card-note">Search a city to request current public weather. No GPS or browser location is used; the city query goes to Open-Meteo.</p>
+    </div>
+    <form id="weather-form" class="weather-form">
+      <label for="weather-city">City</label>
+      <input id="weather-city" name="city" type="text" minlength="2" maxlength="80" placeholder="Enter a city" required>
+      <button type="submit">Load weather</button>
+    </form>
+    <div id="weather-result" class="weather-result" aria-live="polite">Weather not loaded.</div>
+    <p class="card-note">Weather is environmental context, not an ESP32 measurement or accident prediction. Source: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.</p>
+  </section>
+  {% endif %}
+  {% if slug == 'driver-monitoring' %}
+  <div class="camera-demo-controls">
+    <button type="button" id="demo-camera-start">Start Camera</button>
+    <button type="button" id="demo-camera-stop">Stop Camera</button>
+    <strong id="privacy-label">PRIVACY MODE ACTIVE · EYES ONLY</strong>
+  </div>
+  <img id="eyes-preview" class="eyes-preview" alt="Privacy-filtered eyes-only camera preview" hidden>
+  {% endif %}
+  <div id="demo-data" class="demo-data" aria-live="polite">Loading shared demo state…</div>
+</section>
+<script>
+  (() => {
+    const panel = document.querySelector("[data-demo-page]");
+    const output = document.getElementById("demo-data");
+    const page = panel.dataset.demoPage;
+    const proxy = (path, method = "GET", body = null) => fetch(
+      `/api/laptop/${path}`,
+      {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined}
+    );
+    const addRow = (container, label, value) => {
+      const row = document.createElement("div");
+      row.className = "demo-value";
+      const name = document.createElement("strong");
+      name.textContent = label;
+      const reading = document.createElement("span");
+      reading.textContent = String(value);
+      row.append(name, reading);
+      container.appendChild(row);
+    };
+    const render = (state, analytics = null) => {
+      const demo = state.demo;
+      output.replaceChildren();
+      if (page === "driver-monitoring") {
+        const label = document.getElementById("privacy-label");
+        const preview = document.getElementById("eyes-preview");
+        label.textContent = state.camera.status === "LIVE_CAMERA"
+          ? "CAMERA ON · PRIVACY MODE ACTIVE · EYES ONLY"
+          : `CAMERA ${state.camera.status} · PRIVACY MODE ACTIVE`;
+        if (state.camera.status === "LIVE_CAMERA") {
+          preview.hidden = false;
+          preview.src = `/api/laptop/camera/frame?t=${Date.now()}`;
+        } else {
+          preview.hidden = true;
+          preview.removeAttribute("src");
+        }
+      }
+      const summary = document.createElement("div");
+      summary.className = "demo-grid";
+      const fields = {
+        "ai-modules": [["Driver", demo.driver_status], ["Risk", `${demo.risk.category} · ${demo.risk.score}/100`], ["Active simulation", state.simulation.running ? "RUNNING" : "STOPPED"]],
+        "sensors": [["Speed", `${demo.speed_kmh} km/h · SIMULATED`], ["Obstacle", `${state.sensor.ultrasonic_cm} cm · SIMULATED`], ["Light", `${state.sensor.ldr_raw} · ${state.sensor.ldr_class} · SIMULATED`], ["Source", state.sensor.source || "NO DATA"]],
+        "risk": [["Overall", `${demo.risk.score}/100 · ${demo.risk.category}`], ...Object.entries(demo.risk.breakdown).map(([key, value]) => [key, `${value}/100`])],
+        "people-animals": [["Detection source", "SIMULATED DETECTIONS"], ...demo.objects.map((item) => [item.category, `${item.count} · ${Math.round(item.confidence * 100)}% · ${item.risk}`])],
+        "live-monitoring": [["Status", state.simulation.running ? "SIMULATION RUNNING" : "SIMULATION STOPPED"], ["Speed", `${demo.speed_kmh} km/h · SIMULATED`], ["Driver", `${demo.driver_status} · DEMO`], ["Risk", `${demo.risk.category} · DEMO`]],
+        "analytics": [["History points", demo.history.length], ["Alerts", demo.alerts.length], ["Average risk", demo.history.length ? `${Math.round(demo.history.reduce((sum, item) => sum + item.risk_score, 0) / demo.history.length)}/100` : "NO DATA"]],
+        "logs": [["Events recorded", demo.history.length], ["Retention", "In-memory demo session only"]],
+        "alerts": [["Active alerts", demo.alerts.filter((item) => item.status === "ACTIVE").length], ["Total alerts", demo.alerts.length]],
+      };
+      for (const [label, value] of fields[page] || [["Demo status", state.simulation.running ? "RUNNING" : "STOPPED"], ["Driver", demo.driver_status], ["Road risk", demo.risk.category]]) {
+        addRow(summary, label, value);
+      }
+      output.appendChild(summary);
+      if (page === "analytics" && analytics) {
+        addRow(summary, "Recorded sensor rows", analytics.sensor_reading_count);
+        addRow(summary, "Recorded risk events", Object.values(analytics.risk_distribution || {}).reduce((a, b) => a + b, 0));
+        addRow(summary, "Unacknowledged alerts", analytics.active_alert_count);
+        drawLineChart(
+          "demo-risk-chart",
+          analytics.demo_history,
+          "risk_score",
+          100,
+          "Risk score"
+        );
+        drawLineChart(
+          "sensor-distance-chart",
+          analytics.sensor_history,
+          "obstacle_cm",
+          400,
+          "Distance cm"
+        );
+        document.getElementById("sensor-chart-empty").hidden =
+          analytics.sensor_history.length > 0;
+        renderRiskDistribution(analytics);
+        document.getElementById("analytics-source-note").textContent =
+          `Showing ${analytics.period}; recorded sensor rows: ${analytics.sensor_reading_count}, demo events: ${analytics.demo_event_count}.`;
+      }
+      if (page === "alerts") {
+        for (const alert of demo.alerts.slice().reverse()) {
+          const item = document.createElement("div");
+          item.className = "demo-alert";
+          item.textContent = `${alert.timestamp} · ${alert.severity} · ${alert.title} · ${alert.status} · ${alert.description}`;
+          if (alert.status !== "RESOLVED") {
+            for (const action of ["acknowledge", "resolve"]) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.textContent = action;
+              button.addEventListener("click", async () => {
+                const response = await proxy(`demo/alerts/${alert.id}/${action}`, "POST");
+                if (!response.ok) output.textContent = `Alert update failed (${response.status}).`;
+                else refresh();
+              });
+              item.appendChild(button);
+            }
+          }
+          output.appendChild(item);
+        }
+      }
+      if (page === "logs") {
+        for (const event of demo.history.slice(-10).reverse()) {
+          const item = document.createElement("div");
+          item.className = "demo-alert";
+          item.textContent = `${event.timestamp} · ${event.severity} · ${event.description}`;
+          output.appendChild(item);
+        }
+      }
+      if (page === "people-animals") {
+        const scene = document.createElement("div");
+        scene.className = "demo-scene";
+        scene.textContent = demo.objects.length
+          ? demo.objects.map((item) => `[SIMULATED ${item.category} ×${item.count}]`).join("   ")
+          : "SIMULATED ROAD SCENE · No demo objects this tick";
+        output.appendChild(scene);
+      }
+    };
+    const drawLineChart = (id, rows, key, upperBound, label) => {
+      const svg = document.getElementById(id);
+      if (!svg) return;
+      const ns = "http://www.w3.org/2000/svg";
+      svg.replaceChildren();
+      const pointsData = rows.filter((row) => row[key] !== null && row[key] !== undefined && Number.isFinite(Number(row[key])));
+      const values = pointsData.map((row) => Number(row[key]));
+      if (values.length < 2) {
+        const note = document.createElementNS(ns, "text");
+        note.setAttribute("x", "320");
+        note.setAttribute("y", "110");
+        note.setAttribute("text-anchor", "middle");
+        note.setAttribute("class", "chart-svg-empty");
+        note.textContent = `Waiting for ${label.toLowerCase()} data`;
+        svg.appendChild(note);
+        return;
+      }
+      const max = Math.max(upperBound, ...values);
+      const points = values.map((value, index) => {
+        const x = 36 + index * 568 / (values.length - 1);
+        const y = 184 - Math.max(0, Math.min(max, value)) * 150 / max;
+        return `${x},${y}`;
+      }).join(" ");
+      const grid = document.createElementNS(ns, "path");
+      grid.setAttribute("d", "M36 34H604 M36 109H604 M36 184H604");
+      grid.setAttribute("class", "chart-grid");
+      svg.appendChild(grid);
+      const line = document.createElementNS(ns, "polyline");
+      line.setAttribute("points", points);
+      line.setAttribute("class", id === "demo-risk-chart" ? "chart-line demo-line" : "chart-line real-line");
+      svg.appendChild(line);
+      for (const [index, value] of values.entries()) {
+        const circle = document.createElementNS(ns, "circle");
+        circle.setAttribute("cx", String(36 + index * 568 / (values.length - 1)));
+        circle.setAttribute("cy", String(184 - Math.max(0, Math.min(max, value)) * 150 / max));
+        circle.setAttribute("r", "3");
+        circle.setAttribute("class", "chart-point");
+        const title = document.createElementNS(ns, "title");
+        title.textContent = `${pointsData[index].timestamp}: ${value}`;
+        circle.appendChild(title);
+        svg.appendChild(circle);
+      }
+    };
+    const renderRiskDistribution = (analytics) => {
+      const container = document.getElementById("risk-distribution-chart");
+      container.replaceChildren();
+      const actual = analytics.risk_distribution || {};
+      const demo = analytics.demo_risk_distribution || {};
+      for (const category of ["LOW", "MODERATE", "HIGH", "CRITICAL"]) {
+        const row = document.createElement("div");
+        row.className = "distribution-row";
+        const label = document.createElement("strong");
+        label.textContent = category;
+        const counts = document.createElement("span");
+        counts.textContent = `RECORDED ${actual[category] || 0} · DEMO ${demo[category] || 0}`;
+        const bar = document.createElement("div");
+        bar.className = `distribution-bar ${category.toLowerCase()}`;
+        const segment = document.createElement("i");
+        const total = Object.values(actual).reduce((a, b) => a + b, 0)
+          + Object.values(demo).reduce((a, b) => a + b, 0);
+        const count = (actual[category] || 0) + (demo[category] || 0);
+        segment.style.width = `${total && count ? Math.max(2, count * 100 / total) : 0}%`;
+        bar.appendChild(segment);
+        row.append(label, counts, bar);
+        container.appendChild(row);
+      }
+    };
+    async function refresh() {
+      try {
+        const response = await proxy("demo/state");
+        if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+        const state = await response.json();
+        let analytics = null;
+        if (page === "analytics") {
+          const period = document.getElementById("analytics-period").value;
+          const analyticsResponse = await proxy(`analytics?period=${period}`);
+          if (!analyticsResponse.ok) throw new Error(`Analytics API returned ${analyticsResponse.status}`);
+          analytics = await analyticsResponse.json();
+        }
+        render(state, analytics);
+      } catch (error) {
+        output.textContent = `DEMO DATA UNAVAILABLE: ${error.message}`;
+      }
+    }
+    panel.querySelectorAll("[data-demo-action]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const response = await proxy(`demo/${button.dataset.demoAction}`, "POST");
+        if (!response.ok) output.textContent = `Simulation control failed (${response.status}).`;
+        await refresh();
+      });
+    });
+    document.getElementById("demo-scenario").addEventListener("change", async (event) => {
+      const response = await proxy("simulation/scenario", "POST", {scenario: event.target.value});
+      if (!response.ok) output.textContent = `Scenario update failed (${response.status}).`;
+      await refresh();
+    });
+    const periodSelect = document.getElementById("analytics-period");
+    if (periodSelect) periodSelect.addEventListener("change", refresh);
+    const weatherForm = document.getElementById("weather-form");
+    if (weatherForm) weatherForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const result = document.getElementById("weather-result");
+      result.textContent = "Loading current public weather…";
+      try {
+        const city = document.getElementById("weather-city").value.trim();
+        const response = await proxy(`weather?city=${encodeURIComponent(city)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || `Weather API returned ${response.status}`);
+        const current = data.current;
+        const units = data.units;
+        const place = [data.location.name, data.location.admin1, data.location.country].filter(Boolean).join(", ");
+        result.textContent =
+          `${place} · ${current.temperature_2m}${units.temperature_2m} · ` +
+          `feels like ${current.apparent_temperature}${units.apparent_temperature} · ` +
+          `${current.relative_humidity_2m}${units.relative_humidity_2m} humidity · ` +
+          `${current.wind_speed_10m}${units.wind_speed_10m} wind · ` +
+          `${current.precipitation}${units.precipitation} precipitation · ` +
+          `updated ${current.time} · ${data.disclaimer}`;
+      } catch (error) {
+        result.textContent = `LIVE WEATHER UNAVAILABLE: ${error.message}`;
+      }
+    });
+    const cameraStart = document.getElementById("demo-camera-start");
+    if (cameraStart) {
+      cameraStart.addEventListener("click", async () => {
+        const response = await proxy("camera/start", "POST", {camera_index: 0});
+        if (!response.ok) output.textContent = `Camera start failed (${response.status}).`;
+        await refresh();
+      });
+      document.getElementById("demo-camera-stop").addEventListener("click", async () => {
+        const response = await proxy("camera/stop", "POST");
+        if (!response.ok) output.textContent = `Camera stop failed (${response.status}).`;
+        await refresh();
+      });
+      document.getElementById("eyes-preview").addEventListener("error", () => {
+        const preview = document.getElementById("eyes-preview");
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        document.getElementById("privacy-label").textContent =
+          "CAMERA PREVIEW UNAVAILABLE · PRIVACY CLOSED";
+      });
+    }
+    refresh();
+    setInterval(refresh, page === "analytics" ? 5000 : 1500);
+  })();
+</script>
+{% endif %}
+
+{% if slug == 'ai-modules' %}
+<section class="module-grid" aria-label="{{ page.title }} status">
+  {% for code, name, status in page.cards %}
+  <article class="module-card">
+    <span class="module-code">{{ code }}</span>
+    <h3>{{ name }}</h3>
+    <span class="status-pill">{{ status }}</span>
+  </article>
+  {% endfor %}
+</section>
+{% elif slug != 'analytics' %}
+<section class="metric-grid" aria-label="{{ page.title }} status">
+  {% for label, value, detail in page.cards %}
+  <article class="metric-card">
+    <span class="card-label">{{ label }}</span>
+    <strong class="status-value{% if value in ['NOT CONNECTED', 'NOT IMPLEMENTED', 'NOT TRAINED', 'MODEL MISSING', 'NOT ACTIVE', 'NOT MEASURED', 'UNKNOWN', 'NO DATA', 'NOT CONFIGURED', 'DISABLED', 'NOT AVAILABLE'] %} muted{% endif %}">{{ value }}</strong>
+    <span class="card-note">{{ detail }}</span>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if slug == 'ai-modules' %}
+<section class="content-panel">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">MODULE CONTRACT</p>
+      <h2>Status and output</h2>
+    </div>
+  </div>
+  <p class="body-copy">Each module will expose processing status, timestamp, output, confidence where supported, and explicit errors. No module is active in this phase.</p>
+</section>
+{% endif %}
+
+<section class="content-panel">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">DETAILS</p>
+      <h2>{{ page.detail_heading }}</h2>
+    </div>
+  </div>
+  <ul class="detail-list">
+    {% for detail in page.details %}
+    <li>{{ detail }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
