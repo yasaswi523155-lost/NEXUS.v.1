@@ -44,6 +44,23 @@ def test_sensor_api_accepts_valid_message(tmp_path, monkeypatch):
     assert analytics_body["sensor_history"][0]["source"] == "ESP32"
 
 
+def test_safety_context_includes_high_validated_risk_and_active_alert(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROADGUARD_API_DATABASE_PATH", str(tmp_path / "safety-risk.db"))
+    message = valid_message()
+    message["ultrasonic"]["distance_cm"] = 10.0
+    message["acceleration"]["x_g"] = 3.0
+
+    with TestClient(create_app()) as client:
+        accepted = client.post("/api/sensors/readings", json=message)
+        context = client.get("/api/safety/context")
+
+    assert accepted.status_code == 200
+    assert context.status_code == 200
+    body = context.json()
+    assert body["recorded_risk"]["category"] == "HIGH"
+    assert any(alert["title"] == "High risk detected" for alert in body["alerts"])
+
+
 def test_sensor_api_rejects_missing_fields(tmp_path, monkeypatch):
     monkeypatch.setenv("ROADGUARD_API_DATABASE_PATH", str(tmp_path / "sensor.db"))
     message = valid_message()

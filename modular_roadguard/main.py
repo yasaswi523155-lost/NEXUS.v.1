@@ -103,7 +103,7 @@ def main() -> None:
     system = RoadGuardSystem()
     signal.signal(signal.SIGINT, lambda *_: system.stop())
     system.start()
-    print("ROADGUARD modular system started. No hardware output is enabled.")
+    print("NEXUS modular system started. No hardware output is enabled.")
     try:
         while True:
             system._stop.wait(1)

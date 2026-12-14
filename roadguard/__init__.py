@@ -1,4 +1,4 @@
-"""ROADGUARD AI Flask application."""
+"""NEXUS Flask application."""
 
 import os
 from pathlib import Path

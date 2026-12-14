@@ -1,4 +1,4 @@
-# ROADGUARD AI Laptop Testing Mode
+# NEXUS Laptop Testing Mode
 
 This package is a hardware-free testing layer. Camera frames are real webcam input.
 All sensor values are explicitly marked `SIMULATED_SENSOR`.

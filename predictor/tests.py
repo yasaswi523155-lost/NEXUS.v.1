@@ -3,11 +3,11 @@ from django.test import SimpleTestCase, TestCase
 
 
 class AdminLoginThemeTests(SimpleTestCase):
-    def test_admin_login_uses_roadguard_brand_and_theme(self):
+    def test_admin_login_uses_nexus_brand_and_theme(self):
         response = self.client.get("/admin/login/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "ROADGUARD")
+        self.assertContains(response, "NEXUS")
         self.assertContains(response, "Administrator login")
         self.assertContains(response, 'href="/static/predictor/admin.css"')
         self.assertContains(response, 'name="username"')
@@ -30,7 +30,7 @@ class AdminDashboardThemeTests(TestCase):
         )
         self.client.force_login(self.user)
 
-    def test_authenticated_admin_sees_roadguard_overview(self):
+    def test_authenticated_admin_sees_nexus_overview(self):
         response = self.client.get("/admin/")
 
         self.assertEqual(response.status_code, 200)

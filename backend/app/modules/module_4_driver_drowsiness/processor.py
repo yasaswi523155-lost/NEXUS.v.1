@@ -11,7 +11,6 @@ from detection.eye_detection import EyeEARProcessor, calculate_ear
 from detection.face_detection import MediaPipeFaceDetector
 from detection.privacy_filter import eyes_only_preview
 
-
 class DrowsinessProcessor:
     def __init__(self, state: RuntimeState, alarm: LaptopAlarm) -> None:
         self.state = state
@@ -31,6 +30,10 @@ class DrowsinessProcessor:
         self._drowsiness_alert_count = 0
         self._alert_status = None
         self._simulated_status = None
+
+    @property
+    def is_simulated(self) -> bool:
+        return self._simulated_status is not None
 
     def configure(self, values: dict) -> dict:
         configured = self.analyzer.configure(

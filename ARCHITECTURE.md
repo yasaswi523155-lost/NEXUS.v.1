@@ -1,8 +1,8 @@
-# ROADGUARD AI Architecture
+# NEXUS Architecture
 
 The project uses two local development processes:
 
-- Flask serves the existing ROADGUARD UI on port 5000.
+- Flask serves the existing NEXUS UI on port 5000.
 - FastAPI exposes typed backend and hardware APIs on port 8001 in the final Windows command.
 
 The ESP32 is the sensor edge device. Advanced processing runs on the laptop.

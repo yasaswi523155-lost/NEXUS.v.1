@@ -57,5 +57,5 @@ async def logs_csv(request: Request):
     return StreamingResponse(
         iter([stream.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="roadguard-events.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="nexus-events.csv"'},
     )

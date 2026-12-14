@@ -1,51 +1,48 @@
 {% extends "base.html" %}
+{% from "_macros.html" import module_card %}
 
-{% block title %}ROADGUARD AI · Local road safety{% endblock %}
+{% block title %}NEXUS · Local road safety{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <p class="eyebrow">EDGE-FIRST ROAD SAFETY PLATFORM</p>
-  <h1>Safer roads start with <span>clear signals.</span></h1>
-  <p class="lead">ROADGUARD AI is a local-first engineering project for combining road sensors, privacy-aware edge processing, risk estimates, and safety alerts.</p>
+  <p class="eyebrow">INTELLIGENT TRANSPORT OPERATIONS</p>
+  <h1>Road safety, made <span>operational.</span></h1>
+  <p class="lead">A local-first monitoring console for road-side telemetry, driver safety, risk context, and emergency awareness—built to make every signal and every limitation visible.</p>
   <div class="hero-actions">
-    <a class="button-primary" href="{{ url_for('main.dashboard') }}">Open dashboard <span aria-hidden="true">→</span></a>
-    <a class="button-secondary" href="{{ url_for('main.section', slug='login') }}">Operator sign in</a>
+    <a class="button-primary" href="{{ url_for('main.dashboard') }}">Enter operations center <span aria-hidden="true">→</span></a>
+    <a class="button-secondary" href="{{ url_for('main.section', slug='ai-modules') }}">Explore system modules</a>
   </div>
   <div class="notice" role="status">
-    <strong>DEVELOPMENT STATUS.</strong>
-    This phase contains interface placeholders only. No cameras, sensors, models, or hardware outputs are active.
+    <strong>LOCAL DEMONSTRATION.</strong>
+    No road-side hardware, vehicle detector, accident-event detector, or trained NEXUS prediction model is connected. Webcam monitoring is opt-in; generated values are labelled as simulation.
   </div>
 </section>
 
 <section class="content-panel">
   <div class="section-title">
     <div>
-      <p class="eyebrow">PLANNED CAPABILITIES</p>
-      <h2>Six coordinated modules</h2>
+      <p class="eyebrow">MODULAR OPERATIONS</p>
+      <h2>One safety workflow. Six focused modules.</h2>
     </div>
-    <span class="status-pill">NOT IMPLEMENTED</span>
+    <span class="status-pill">STATUS-DRIVEN</span>
   </div>
   <div class="module-grid">
     {% for code, name, status in modules %}
-    <article class="module-card">
-      <span class="module-code">{{ code }}</span>
-      <h3>{{ name }}</h3>
-      <span class="status-pill">{{ status }}</span>
-    </article>
+    {{ module_card(code, name, status) }}
     {% endfor %}
   </div>
 </section>
 
 <section class="content-panel two-column">
   <div>
-    <p class="eyebrow">EDGE PROCESSING</p>
-    <h2>Designed for local operation</h2>
-    <p class="body-copy">The intended architecture processes camera data locally, validates sensor inputs, and stores anonymous event metadata by default.</p>
+    <p class="eyebrow">PRIVACY BY DESIGN</p>
+    <h2>Processing stays local</h2>
+    <p class="body-copy">Camera data is processed locally and only after an explicit start action. Raw images are not retained, and identity recognition is out of scope.</p>
   </div>
   <div>
-    <p class="eyebrow">PLANNED HARDWARE</p>
-    <h2>Raspberry Pi 5 + ESP32</h2>
-    <p class="body-copy">Road and driver cameras, GPS, distance and visibility sensors, and fail-safe alert outputs are planned. None are connected in this build.</p>
+    <p class="eyebrow">TRANSPARENT TELEMETRY</p>
+    <h2>Every value has a source</h2>
+    <p class="body-copy">Validated API readings, local camera state, experimental estimates, and generated demonstration values are kept distinct. Missing or stale input remains UNKNOWN.</p>
   </div>
 </section>
 {% endblock %}

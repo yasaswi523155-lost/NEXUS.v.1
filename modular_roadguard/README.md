@@ -1,4 +1,4 @@
-# Modular ROADGUARD Prototype
+# Modular NEXUS Prototype
 
 The modular package is hardware-optional and disconnected by default.
 

@@ -1,4 +1,4 @@
-# ROADGUARD AI engineering rules
+# NEXUS engineering rules
 
 - Inspect existing files before editing; preserve working features and avoid unrelated changes.
 - Implement one project phase at a time and verify it before moving on.

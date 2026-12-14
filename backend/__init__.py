@@ -1,1 +1,1 @@
-"""ROADGUARD AI FastAPI backend package."""
+"""NEXUS FastAPI backend package."""

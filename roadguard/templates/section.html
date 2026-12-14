@@ -1,20 +1,28 @@
 {% extends "base.html" %}
+{% from "_macros.html" import module_card %}
 
-{% block title %}{{ page.title }} · ROADGUARD AI{% endblock %}
+{% block title %}{{ page.title }} · NEXUS{% endblock %}
 
 {% block content %}
-<section class="page-heading">
+<section class="page-heading module-heading">
   <p class="eyebrow">{{ page.eyebrow }}</p>
   <h1>{{ page.title }}</h1>
   <p class="lead">{{ page.description }}</p>
+  <div class="module-heading-meta">
+    <span class="heading-status"><span class="live-pulse" aria-hidden="true"></span> LOCAL MODULE VIEW</span>
+    <span class="card-note">Simulation is always identified separately from API telemetry.</span>
+  </div>
 </section>
 
-<div class="notice" role="status">
+<div class="notice provenance-notice" role="status">
+  <span class="notice-icon" aria-hidden="true">i</span>
+  <div>
   {% if slug == 'analytics' %}
   <strong>DATA PROVENANCE.</strong> {{ page.notice }}
   {% else %}
-  <strong>PLACEHOLDER STATUS.</strong> {{ page.notice }}
+  <strong>MODULE CONTEXT.</strong> {{ page.notice }}
   {% endif %}
+  </div>
 </div>
 
 {% if slug != 'login' %}
@@ -23,19 +31,22 @@
     <div><p class="eyebrow">SHARED RANDOM SIMULATION</p><h2>Live demo data</h2></div>
     <span class="status-pill">SIMULATED · NOT REAL SENSOR OR AI DATA</span>
   </div>
-  <div class="testing-controls">
-    <button type="button" data-demo-action="start">Start</button>
-    <button type="button" data-demo-action="pause">Pause</button>
-    <button type="button" data-demo-action="resume">Resume</button>
-    <button type="button" data-demo-action="reset">Reset</button>
-    <label>Scenario
-      <select id="demo-scenario">
-        {% for scenario in ['NORMAL_ROAD', 'DROWSY_DRIVING', 'HIGH_VIBRATION', 'PEDESTRIAN_CROSSING', 'ANIMAL_CROSSING', 'SENSOR_FAILURE', 'EMERGENCY', 'RANDOM_MODE'] %}
-        <option value="{{ scenario }}">{{ scenario.replace('_', ' ') }}</option>
-        {% endfor %}
-      </select>
-    </label>
-  </div>
+  <details class="simulation-tools">
+    <summary><span>Demonstration controls</span><span class="drawer-indicator">Simulation only <b aria-hidden="true">＋</b></span></summary>
+    <div class="testing-controls">
+      <button type="button" data-demo-action="start">Start</button>
+      <button type="button" data-demo-action="pause">Pause</button>
+      <button type="button" data-demo-action="resume">Resume</button>
+      <button type="button" data-demo-action="reset">Reset</button>
+      <label>Scenario
+        <select id="demo-scenario">
+          {% for scenario in ['NORMAL_ROAD', 'DROWSY_DRIVING', 'HIGH_VIBRATION', 'PEDESTRIAN_CROSSING', 'ANIMAL_CROSSING', 'SENSOR_FAILURE', 'EMERGENCY', 'RANDOM_MODE'] %}
+          <option value="{{ scenario }}">{{ scenario.replace('_', ' ') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+  </details>
   {% if slug == 'analytics' %}
   <div class="analytics-controls">
     <label for="analytics-period">History window</label>
@@ -84,6 +95,60 @@
   </div>
   <img id="eyes-preview" class="eyes-preview" alt="Privacy-filtered eyes-only camera preview" hidden>
   {% endif %}
+  {% if slug in ['live-monitoring', 'vehicle-tracking'] %}
+  <div class="tracking-map">
+    <div class="tracking-map-header">
+      <div><p class="eyebrow">LOCATION VIEW</p><h3>Verified vehicle positions</h3></div>
+      <span class="status-pill">GPS NOT PROVIDED</span>
+    </div>
+    <div class="tracking-map-empty">
+      <div id="vehicle-position-empty">
+        <span class="map-crosshair" aria-hidden="true">⌖</span>
+        <strong>No geolocated vehicles</strong>
+        <span>The current API has no GPS coordinates to plot. No markers or routes are fabricated.</span>
+      </div>
+      {% if slug == 'vehicle-tracking' %}
+      <div id="laptop-map-marker" class="laptop-map-marker" hidden>
+        <span class="laptop-map-pin" aria-hidden="true">⌖</span>
+        <strong>LAPTOP LOCATION · NOT A VEHICLE</strong>
+        <span id="laptop-map-coordinate"></span>
+        <small>Schematic indicator only · no geographic or satellite map is connected.</small>
+      </div>
+      {% endif %}
+    </div>
+    {% if slug == 'vehicle-tracking' %}
+    <section class="laptop-location" aria-labelledby="laptop-location-heading">
+      <div class="tracking-map-header">
+        <div><p class="eyebrow">LOCAL BROWSER LOCATION</p><h3 id="laptop-location-heading">This laptop</h3></div>
+        <button type="button" class="button-secondary" id="locate-laptop">Locate this laptop</button>
+      </div>
+      <p class="card-note">Your browser will ask before sharing location with this page. NEXUS does not send or store these coordinates; your browser or operating system may use its configured location service. This is separate from vehicle GPS.</p>
+      <div class="map-meta laptop-location-meta">
+        <div><span class="meta-label">Latitude / longitude</span><strong id="laptop-location-coordinates">NOT REQUESTED</strong></div>
+        <div><span class="meta-label">Accuracy</span><strong id="laptop-location-accuracy">UNKNOWN</strong></div>
+        <div><span class="meta-label">Measured at</span><strong id="laptop-location-time">—</strong></div>
+      </div>
+      <p id="laptop-location-status" class="card-note" role="status" aria-live="polite">Press the button to request your laptop's location.</p>
+    </section>
+    {% endif %}
+  </div>
+  {% elif slug == 'accident-detection' %}
+  <div class="incident-empty">
+    <span class="incident-empty-icon" aria-hidden="true">!</span>
+    <div><strong>Accident detection is not configured</strong><p>No verified incident records are available. An empty feed is not evidence that a road is safe.</p></div>
+  </div>
+  {% elif slug == 'risk-prediction' %}
+  <div class="guidance-strip">
+    <strong>Safety guidance</strong>
+    <span>When input is missing or stale, treat risk as UNKNOWN. Follow posted road guidance and use normal safe-driving precautions.</span>
+  </div>
+  {% elif slug == 'system-settings' %}
+  <div class="settings-overview">
+    <div class="section-title"><div><p class="eyebrow">LOCAL SERVICE CONFIGURATION</p><h3>Configuration keys</h3></div><span class="status-pill">VALUES HIDDEN</span></div>
+    <div id="settings-list" class="settings-list" aria-live="polite">Loading local configuration metadata…</div>
+    <p class="card-note">Configuration values are intentionally not displayed here. Use environment variables for secrets.</p>
+  </div>
+  {% endif %}
   <div id="demo-data" class="demo-data" aria-live="polite">Loading shared demo state…</div>
 </section>
 <script>
@@ -105,8 +170,41 @@
       row.append(name, reading);
       container.appendChild(row);
     };
-    const render = (state, analytics = null) => {
-      const demo = state.demo;
+    const render = (state, analytics = null, systemStatus = null, recordedRisk = null, recordedAlerts = [], configuration = []) => {
+      const demo = state.demo || {};
+      const sensor = state.sensor || {};
+      const simulationIsActive = Boolean(state.simulation && state.simulation.running);
+      const simulated = sensor.source === "SIMULATED_SENSOR";
+      const moduleRisk = systemStatus && systemStatus.risk || {};
+      const sourceIsFresh = (timestamp) => {
+        const age = Date.now() - Date.parse(timestamp || "");
+        return Number.isFinite(age) && age >= 0 && age <= 10000;
+      };
+      const recordedFresh = recordedRisk && sourceIsFresh(recordedRisk.timestamp);
+      const recordedCategory = !recordedRisk || !recordedRisk.timestamp
+        ? "UNKNOWN"
+        : recordedFresh ? recordedRisk.category || "UNKNOWN" : `STALE · ${recordedRisk.category || "UNKNOWN"}`;
+      const sensorFresh = ["SIMULATED_SENSOR", "ESP32_SENSOR"].includes(sensor.source)
+        && sourceIsFresh(sensor.timestamp);
+      const sensorValue = (value, units, validityKey) => {
+        if (value === null || value === undefined) return "NOT MEASURED";
+        if (!sensorFresh) return `${simulated ? "SIMULATED" : "ESP32"} · STALE`;
+        const valid = simulated || !validityKey || sensor.sensor_validity && sensor.sensor_validity[validityKey];
+        if (!valid) return "NOT VALID";
+        return `${value}${units} · ${simulated ? "SIMULATED" : "ESP32 API"}`;
+      };
+      const demoRisk = demo.risk || {};
+      const riskLabel = simulated
+        ? sensorFresh
+          ? `${moduleRisk.category || demoRisk.category || "UNKNOWN"} · EXPERIMENTAL SIMULATION`
+          : "UNKNOWN · STALE SIMULATION"
+        : moduleRisk.category && moduleRisk.category !== "UNKNOWN"
+          ? `${moduleRisk.category} · RULE-BASED`
+          : "UNKNOWN";
+      const setCardValue = (label, value) => {
+        const card = panel.querySelector(`[data-card-label="${label}"] .status-value`);
+        if (card) card.textContent = String(value);
+      };
       output.replaceChildren();
       if (page === "driver-monitoring") {
         const label = document.getElementById("privacy-label");
@@ -125,19 +223,67 @@
       const summary = document.createElement("div");
       summary.className = "demo-grid";
       const fields = {
-        "ai-modules": [["Driver", demo.driver_status], ["Risk", `${demo.risk.category} · ${demo.risk.score}/100`], ["Active simulation", state.simulation.running ? "RUNNING" : "STOPPED"]],
-        "sensors": [["Speed", `${demo.speed_kmh} km/h · SIMULATED`], ["Obstacle", `${state.sensor.ultrasonic_cm} cm · SIMULATED`], ["Light", `${state.sensor.ldr_raw} · ${state.sensor.ldr_class} · SIMULATED`], ["Source", state.sensor.source || "NO DATA"]],
-        "risk": [["Overall", `${demo.risk.score}/100 · ${demo.risk.category}`], ...Object.entries(demo.risk.breakdown).map(([key, value]) => [key, `${value}/100`])],
-        "people-animals": [["Detection source", "SIMULATED DETECTIONS"], ...demo.objects.map((item) => [item.category, `${item.count} · ${Math.round(item.confidence * 100)}% · ${item.risk}`])],
-        "live-monitoring": [["Status", state.simulation.running ? "SIMULATION RUNNING" : "SIMULATION STOPPED"], ["Speed", `${demo.speed_kmh} km/h · SIMULATED`], ["Driver", `${demo.driver_status} · DEMO`], ["Risk", `${demo.risk.category} · DEMO`]],
-        "analytics": [["History points", demo.history.length], ["Alerts", demo.alerts.length], ["Average risk", demo.history.length ? `${Math.round(demo.history.reduce((sum, item) => sum + item.risk_score, 0) / demo.history.length)}/100` : "NO DATA"]],
-        "logs": [["Events recorded", demo.history.length], ["Retention", "In-memory demo session only"]],
-        "alerts": [["Active alerts", demo.alerts.filter((item) => item.status === "ACTIVE").length], ["Total alerts", demo.alerts.length]],
+        "ai-modules": [["Driver", demo.driver_status || "UNKNOWN"], ["Experimental risk", `${demoRisk.category || "UNKNOWN"} · ${demoRisk.score ?? "—"}/100 · SIMULATED`], ["Active simulation", simulationIsActive ? "RUNNING · DEMO" : "STOPPED"]],
+        "sensors": [["Speed", demo.speed_kmh == null ? "NOT MEASURED" : `${demo.speed_kmh} km/h · SIMULATED`], ["Obstacle", sensorValue(sensor.ultrasonic_cm, " cm", "ultrasonic")], ["Light", sensorValue(sensor.ldr_raw, ` · ${sensor.ldr_class || "UNKNOWN"}`, "ldr")], ["Source", sensor.source || "NO DATA"]],
+        "gantry-sensing": [["Sensor source", sensor.source || "NOT CONNECTED"], ["Ultrasonic distance", sensorValue(sensor.ultrasonic_cm, " cm", "ultrasonic")], ["LDR raw value", sensorValue(sensor.ldr_raw, ` · ${sensor.ldr_class || "UNKNOWN"}`, "ldr")], ["GPS coordinates", "NOT PROVIDED"]],
+        "vehicle-tracking": [["Detection model", systemStatus && systemStatus.m2 && systemStatus.m2.status || "NOT CONFIGURED"], ["Vehicle detections", "NO DATA"], ["GPS coordinates", "NOT PROVIDED"], ["Demo speed", demo.speed_kmh == null ? "NO DEMO READING" : `${demo.speed_kmh} km/h · SIMULATED`]],
+        "accident-detection": [["Accident detector", "NOT CONFIGURED"], ["Verified incidents", "NO DATA"], ["Experimental risk", riskLabel], ["Emergency dispatch", "NOT CONFIGURED"]],
+        "risk": [["Overall demo estimate", `${demoRisk.score ?? "—"}/100 · ${demoRisk.category || "UNKNOWN"} · SIMULATED`], ...Object.entries(demoRisk.breakdown || {}).map(([key, value]) => [`${key} · DEMO`, `${value}/100`])],
+        "risk-prediction": [["Latest recorded API risk", recordedCategory], ["Recorded timestamp", recordedRisk && recordedRisk.timestamp || "NO API RECORD"], ["Experimental local estimate", riskLabel], ["Trained prediction model", "NOT TRAINED"]],
+        "driver-monitoring": [["Camera", state.camera && state.camera.status || "UNKNOWN"], ["Driver state", state.camera && state.camera.status === "LIVE_CAMERA" ? state.drowsiness.status : "UNKNOWN · CAMERA OFF"], ["Drowsiness alerts", state.camera && state.camera.status === "LIVE_CAMERA" ? state.drowsiness.drowsiness_alert_count ?? 0 : "NOT AVAILABLE"], ["Processing", "LOCAL · OPT-IN"]],
+        "privacy-telemetry": [["Privacy service", systemStatus && systemStatus.m5 && systemStatus.m5.status || "UNKNOWN"], ["Raw image storage", systemStatus && systemStatus.m5 && systemStatus.m5.raw_images_saved === false ? "DISABLED" : "UNKNOWN"], ["Identity tracking", systemStatus && systemStatus.m5 && systemStatus.m5.identity_tracking === false ? "DISABLED" : "UNKNOWN"], ["Telemetry source", sensor.source || "NOT CONNECTED"]],
+        "system-settings": [["Local API status", systemStatus ? "RESPONDING" : "UNAVAILABLE"], ["Simulation", simulationIsActive ? "RUNNING · DEMO" : "STOPPED"], ["Stored setting keys", Array.isArray(configuration) ? configuration.length : 0], ["Hardware outputs", "DISABLED"]],
+        "people-animals": [["Detection source", "SIMULATED DETECTIONS"], ...(demo.objects || []).map((item) => [item.category, `${item.count} · ${Math.round(item.confidence * 100)}% · ${item.risk} · SIMULATED`])],
+        "live-monitoring": [["Status", simulationIsActive ? "SIMULATION RUNNING" : "SIMULATION STOPPED"], ["Speed", demo.speed_kmh == null ? "NOT MEASURED" : `${demo.speed_kmh} km/h · SIMULATED`], ["Driver", `${demo.driver_status || "UNKNOWN"} · DEMO`], ["Risk", `${demoRisk.category || "UNKNOWN"} · DEMO`]],
+        "analytics": [["History points", (demo.history || []).length], ["Demo alerts", (demo.alerts || []).length], ["Average demo risk", demo.history && demo.history.length ? `${Math.round(demo.history.reduce((sum, item) => sum + item.risk_score, 0) / demo.history.length)}/100` : "NO DATA"]],
+        "logs": [["Events recorded", (demo.history || []).length], ["Retention", "In-memory demo session only"]],
+        "alerts": [["Recorded API alerts", recordedAlerts.length], ["Active demo alerts", (demo.alerts || []).filter((item) => item.status === "ACTIVE").length]],
       };
-      for (const [label, value] of fields[page] || [["Demo status", state.simulation.running ? "RUNNING" : "STOPPED"], ["Driver", demo.driver_status], ["Road risk", demo.risk.category]]) {
+      for (const [label, value] of fields[page] || [["Demo status", simulationIsActive ? "RUNNING · DEMO" : "STOPPED"], ["Driver", demo.driver_status || "UNKNOWN"], ["Road risk", `${demoRisk.category || "UNKNOWN"} · DEMO`]]) {
         addRow(summary, label, value);
       }
       output.appendChild(summary);
+      if (page === "gantry-sensing") {
+        setCardValue(
+          "ESP32 connection",
+          simulated ? "SIMULATED · HARDWARE OFFLINE" : sensor.source === "ESP32_SENSOR" && sensorFresh ? "CONNECTED" : sensor.source === "ESP32_SENSOR" ? "STALE" : "NOT CONNECTED"
+        );
+        setCardValue("Ultrasonic distance", sensorValue(sensor.ultrasonic_cm, " cm", "ultrasonic"));
+        setCardValue("Visibility sensor", sensorValue(sensor.ldr_raw, ` · ${sensor.ldr_class || "UNKNOWN"}`, "ldr"));
+      }
+      if (page === "driver-monitoring") {
+        const cameraIsLive = state.camera && state.camera.status === "LIVE_CAMERA";
+        setCardValue("Camera", state.camera && state.camera.status || "UNKNOWN");
+        setCardValue("Driver state", cameraIsLive ? state.drowsiness.status || "UNKNOWN" : "UNKNOWN · CAMERA OFF");
+      }
+      if (page === "risk-prediction") {
+        setCardValue("Latest recorded risk", recordedCategory);
+        setCardValue("Experimental estimate", riskLabel);
+      }
+      if (page === "alerts") {
+        setCardValue("Recorded alerts", recordedAlerts.length);
+        setCardValue("Demo alerts", (demo.alerts || []).filter((item) => item.status === "ACTIVE").length);
+      }
+      if (page === "system-settings") {
+        const list = document.getElementById("settings-list");
+        if (list) {
+          list.replaceChildren();
+          if (!configuration.length) {
+            list.textContent = "No stored configuration keys.";
+          } else {
+            for (const item of configuration) {
+              const row = document.createElement("div");
+              row.className = "settings-item";
+              const key = document.createElement("strong");
+              key.textContent = item.key;
+              const updated = document.createElement("span");
+              updated.textContent = item.updated_at || "Timestamp unavailable";
+              row.append(key, updated);
+              list.appendChild(row);
+            }
+          }
+        }
+      }
       if (page === "analytics" && analytics) {
         addRow(summary, "Recorded sensor rows", analytics.sensor_reading_count);
         addRow(summary, "Recorded risk events", Object.values(analytics.risk_distribution || {}).reduce((a, b) => a + b, 0));
@@ -163,10 +309,27 @@
           `Showing ${analytics.period}; recorded sensor rows: ${analytics.sensor_reading_count}, demo events: ${analytics.demo_event_count}.`;
       }
       if (page === "alerts") {
-        for (const alert of demo.alerts.slice().reverse()) {
+        for (const alert of recordedAlerts.slice().reverse()) {
+          const item = document.createElement("div");
+          item.className = "demo-alert recorded-alert";
+          item.textContent = `${alert.timestamp || "Time unavailable"} · RECORDED API · ${String(alert.severity || "UNKNOWN").toUpperCase()} · ${alert.title} · ${alert.acknowledged ? "ACKNOWLEDGED" : "ACTIVE"} · ${alert.message}`;
+          if (!alert.acknowledged) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Acknowledge";
+            button.addEventListener("click", async () => {
+              const response = await proxy(`alerts/${alert.id}/acknowledge`, "POST");
+              if (!response.ok) output.textContent = `Recorded alert update failed (${response.status}).`;
+              else refresh();
+            });
+            item.appendChild(button);
+          }
+          output.appendChild(item);
+        }
+        for (const alert of (demo.alerts || []).slice().reverse()) {
           const item = document.createElement("div");
           item.className = "demo-alert";
-          item.textContent = `${alert.timestamp} · ${alert.severity} · ${alert.title} · ${alert.status} · ${alert.description}`;
+          item.textContent = `${alert.timestamp} · SIMULATED DEMO · ${alert.severity} · ${alert.title} · ${alert.status} · ${alert.description}`;
           if (alert.status !== "RESOLVED") {
             for (const action of ["acknowledge", "resolve"]) {
               const button = document.createElement("button");
@@ -184,7 +347,7 @@
         }
       }
       if (page === "logs") {
-        for (const event of demo.history.slice(-10).reverse()) {
+        for (const event of (demo.history || []).slice(-10).reverse()) {
           const item = document.createElement("div");
           item.className = "demo-alert";
           item.textContent = `${event.timestamp} · ${event.severity} · ${event.description}`;
@@ -194,10 +357,24 @@
       if (page === "people-animals") {
         const scene = document.createElement("div");
         scene.className = "demo-scene";
-        scene.textContent = demo.objects.length
+        scene.textContent = (demo.objects || []).length
           ? demo.objects.map((item) => `[SIMULATED ${item.category} ×${item.count}]`).join("   ")
           : "SIMULATED ROAD SCENE · No demo objects this tick";
         output.appendChild(scene);
+      }
+      if (page === "risk-prediction" && recordedFresh && Array.isArray(recordedRisk.reasons)) {
+        const reasons = document.createElement("div");
+        reasons.className = "risk-reasons";
+        const heading = document.createElement("strong");
+        heading.textContent = "Recorded rule-based assessment reasons";
+        const list = document.createElement("ul");
+        for (const reason of recordedRisk.reasons) {
+          const entry = document.createElement("li");
+          entry.textContent = reason;
+          list.appendChild(entry);
+        }
+        reasons.append(heading, list);
+        output.appendChild(reasons);
       }
     };
     const drawLineChart = (id, rows, key, upperBound, label) => {
@@ -273,29 +450,59 @@
         if (!response.ok) throw new Error(`Backend returned ${response.status}`);
         const state = await response.json();
         let analytics = null;
+        let systemStatus = null;
+        let recordedRisk = null;
+        let recordedAlerts = [];
+        let configuration = [];
         if (page === "analytics") {
           const period = document.getElementById("analytics-period").value;
           const analyticsResponse = await proxy(`analytics?period=${period}`);
           if (!analyticsResponse.ok) throw new Error(`Analytics API returned ${analyticsResponse.status}`);
           analytics = await analyticsResponse.json();
         }
-        render(state, analytics);
+        if (["gantry-sensing", "vehicle-tracking", "accident-detection", "risk-prediction", "privacy-telemetry", "system-settings"].includes(page)) {
+          const systemResponse = await proxy("system/status");
+          if (!systemResponse.ok) throw new Error(`System status API returned ${systemResponse.status}`);
+          systemStatus = await systemResponse.json();
+        }
+        if (page === "risk-prediction") {
+          const riskResponse = await proxy("risk/latest");
+          if (!riskResponse.ok) throw new Error(`Recorded risk API returned ${riskResponse.status}`);
+          recordedRisk = await riskResponse.json();
+        }
+        if (page === "alerts") {
+          const alertsResponse = await proxy("alerts?limit=100");
+          if (!alertsResponse.ok) throw new Error(`Recorded alerts API returned ${alertsResponse.status}`);
+          recordedAlerts = await alertsResponse.json();
+        }
+        if (page === "system-settings") {
+          const configurationResponse = await proxy("configuration");
+          if (!configurationResponse.ok) throw new Error(`Configuration API returned ${configurationResponse.status}`);
+          configuration = await configurationResponse.json();
+        }
+        render(state, analytics, systemStatus, recordedRisk, recordedAlerts, configuration);
       } catch (error) {
         output.textContent = `DEMO DATA UNAVAILABLE: ${error.message}`;
       }
     }
-    panel.querySelectorAll("[data-demo-action]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const response = await proxy(`demo/${button.dataset.demoAction}`, "POST");
-        if (!response.ok) output.textContent = `Simulation control failed (${response.status}).`;
+    const runControl = async (action) => {
+      try {
+        await action();
         await refresh();
-      });
+      } catch (error) {
+        output.textContent = `Control unavailable: ${error.message}`;
+      }
+    };
+    panel.querySelectorAll("[data-demo-action]").forEach((button) => {
+      button.addEventListener("click", () => runControl(async () => {
+        const response = await proxy(`demo/${button.dataset.demoAction}`, "POST");
+        if (!response.ok) throw new Error(`Simulation control failed (${response.status})`);
+      }));
     });
-    document.getElementById("demo-scenario").addEventListener("change", async (event) => {
+    document.getElementById("demo-scenario").addEventListener("change", (event) => runControl(async () => {
       const response = await proxy("simulation/scenario", "POST", {scenario: event.target.value});
-      if (!response.ok) output.textContent = `Scenario update failed (${response.status}).`;
-      await refresh();
-    });
+      if (!response.ok) throw new Error(`Scenario update failed (${response.status})`);
+    }));
     const periodSelect = document.getElementById("analytics-period");
     if (periodSelect) periodSelect.addEventListener("change", refresh);
     const weatherForm = document.getElementById("weather-form");
@@ -324,16 +531,14 @@
     });
     const cameraStart = document.getElementById("demo-camera-start");
     if (cameraStart) {
-      cameraStart.addEventListener("click", async () => {
+      cameraStart.addEventListener("click", () => runControl(async () => {
         const response = await proxy("camera/start", "POST", {camera_index: 0});
-        if (!response.ok) output.textContent = `Camera start failed (${response.status}).`;
-        await refresh();
-      });
-      document.getElementById("demo-camera-stop").addEventListener("click", async () => {
+        if (!response.ok) throw new Error(`Camera start failed (${response.status})`);
+      }));
+      document.getElementById("demo-camera-stop").addEventListener("click", () => runControl(async () => {
         const response = await proxy("camera/stop", "POST");
-        if (!response.ok) output.textContent = `Camera stop failed (${response.status}).`;
-        await refresh();
-      });
+        if (!response.ok) throw new Error(`Camera stop failed (${response.status})`);
+      }));
       document.getElementById("eyes-preview").addEventListener("error", () => {
         const preview = document.getElementById("eyes-preview");
         preview.hidden = true;
@@ -351,17 +556,13 @@
 {% if slug == 'ai-modules' %}
 <section class="module-grid" aria-label="{{ page.title }} status">
   {% for code, name, status in page.cards %}
-  <article class="module-card">
-    <span class="module-code">{{ code }}</span>
-    <h3>{{ name }}</h3>
-    <span class="status-pill">{{ status }}</span>
-  </article>
+  {{ module_card(code, name, status) }}
   {% endfor %}
 </section>
 {% elif slug != 'analytics' %}
 <section class="metric-grid" aria-label="{{ page.title }} status">
   {% for label, value, detail in page.cards %}
-  <article class="metric-card">
+  <article class="metric-card" data-card-label="{{ label }}">
     <span class="card-label">{{ label }}</span>
     <strong class="status-value{% if value in ['NOT CONNECTED', 'NOT IMPLEMENTED', 'NOT TRAINED', 'MODEL MISSING', 'NOT ACTIVE', 'NOT MEASURED', 'UNKNOWN', 'NO DATA', 'NOT CONFIGURED', 'DISABLED', 'NOT AVAILABLE'] %} muted{% endif %}">{{ value }}</strong>
     <span class="card-note">{{ detail }}</span>

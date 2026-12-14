@@ -15,6 +15,19 @@ def test_system_status_identifies_laptop_simulation(tmp_path, monkeypatch):
     assert body["m6"]["status"] == "NOT_CONFIGURED"
 
 
+def test_safety_context_reports_all_modules_and_unavailable_inputs(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROADGUARD_API_DATABASE_PATH", str(tmp_path / "safety.db"))
+    with TestClient(create_app()) as client:
+        response = client.get("/api/safety/context")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body["modules"]) == {"M1", "M2", "M3", "M4", "M5", "M6"}
+    assert body["recorded_risk"]["category"] == "UNKNOWN"
+    assert body["weather"]["status"] == "NOT_REQUESTED"
+    assert body["traffic"]["status"] == "NOT_MEASURED"
+
+
 def test_simulation_scenarios_and_manual_values(tmp_path, monkeypatch):
     monkeypatch.setenv("ROADGUARD_API_DATABASE_PATH", str(tmp_path / "laptop.db"))
     with TestClient(create_app()) as client:
@@ -129,6 +142,7 @@ def test_drowsiness_simulation_updates_status_and_history(tmp_path, monkeypatch)
         assert simulated.status_code == 200
         assert simulated.json()["status"] == "DROWSY"
         assert simulated.json()["drowsiness_detected"] is True
+        assert client.get("/api/safety/context").json()["drowsiness_simulated"] is True
 
         history = client.get("/api/drowsiness/history")
         assert history.status_code == 200
@@ -139,6 +153,7 @@ def test_drowsiness_simulation_updates_status_and_history(tmp_path, monkeypatch)
         assert reset.json()["status"] in {"NO_FACE", "AWAKE"}
         assert reset.json()["alarm_active"] is False
         assert reset.json()["blink_count"] == 0
+        assert client.get("/api/safety/context").json()["drowsiness_simulated"] is False
 
 
 def test_privacy_delete_and_config(tmp_path, monkeypatch):

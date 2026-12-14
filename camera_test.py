@@ -27,7 +27,7 @@ def main() -> int:
     ear_processor = EyeEARProcessor(smoothing_samples=5)
     calibrator = EARCalibrator(sample_count=30)
 
-    print("ROADGUARD AI - Drowsiness Test Started")
+    print("NEXUS - Drowsiness Test Started")
     print("Look directly at the camera for calibration, then blink normally.")
     print("Press Q to quit.")
 
@@ -117,7 +117,7 @@ def main() -> int:
                     1,
                 )
 
-                cv2.imshow("ROADGUARD AI - Drowsiness Detection", frame)
+                cv2.imshow("NEXUS - Drowsiness Detection", frame)
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     break
         finally:

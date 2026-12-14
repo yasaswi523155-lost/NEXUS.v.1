@@ -1,1 +1,1 @@
-"""Independent ROADGUARD Pi 5 edge modules."""
+"""Independent NEXUS Pi 5 edge modules."""

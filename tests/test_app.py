@@ -19,7 +19,11 @@ class ApplicationFactoryTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"NOT CONNECTED", response.data)
-        self.assertIn(b"NOT TRAINED", response.data)
+        self.assertIn(b"EXPERIMENTAL RULES", response.data)
+        self.assertIn(b"MODEL NOT CONFIGURED", response.data)
+        self.assertIn(b'id="locate-laptop"', response.data)
+        self.assertIn(b"LOCAL BROWSER LOCATION", response.data)
+        self.assertIn(b"GPS NOT PROVIDED", response.data)
 
     def test_health_checks_database_connection(self):
         response = self.client.get("/health")
@@ -44,6 +48,12 @@ class ApplicationFactoryTests(unittest.TestCase):
             "/analytics",
             "/logs",
             "/login",
+            "/gantry-sensing",
+            "/vehicle-tracking",
+            "/accident-detection",
+            "/risk-prediction",
+            "/privacy-telemetry",
+            "/system-settings",
         ]
 
         for path in paths:
@@ -51,13 +61,43 @@ class ApplicationFactoryTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Main navigation", response.data)
-                self.assertIn(b"NOT CONNECTED", response.data)
+                self.assertIn(b"OPERATOR VIEW", response.data)
+                self.assertIn(b'id="risk-chatbot"', response.data)
 
-    def test_navigation_marks_current_page(self):
-        response = self.client.get("/sensors")
+    def test_requested_modules_are_available_in_shared_navigation(self):
+        response = self.client.get("/dashboard")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'href="/sensors" aria-current="page"', response.data)
+        for label in (
+            "Gantry sensing",
+            "Vehicle tracking",
+            "Accident detection",
+            "Risk analysis",
+            "Driver monitoring",
+            "Privacy &amp; telemetry",
+            "Emergency alerts",
+            "System settings",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(label.encode(), response.data)
+
+    def test_navigation_marks_current_page(self):
+        response = self.client.get("/risk-prediction")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'href="/risk-prediction" aria-current="page"', response.data)
+
+    def test_tracking_page_does_not_fabricate_gps_markers(self):
+        response = self.client.get("/vehicle-tracking")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"GPS NOT PROVIDED", response.data)
+        self.assertIn(b"No markers or routes are fabricated", response.data)
+        self.assertIn(b'id="locate-laptop"', response.data)
+        self.assertIn(b"LOCAL BROWSER LOCATION", response.data)
+        self.assertIn(b"This is separate from vehicle GPS", response.data)
+        self.assertIn(b'id="laptop-map-marker"', response.data)
+        self.assertIn(b"LAPTOP LOCATION \xc2\xb7 NOT A VEHICLE", response.data)
 
     def test_unknown_page_returns_404(self):
         response = self.client.get("/not-a-roadguard-page")

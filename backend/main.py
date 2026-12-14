@@ -45,7 +45,7 @@ async def lifespan(application: FastAPI):
 def create_app() -> FastAPI:
     get_settings.cache_clear()
     application = FastAPI(
-        title="ROADGUARD AI API",
+        title="NEXUS API",
         description="Local-first ESP32 and road-safety monitoring API.",
         version="0.2.0",
         lifespan=lifespan,

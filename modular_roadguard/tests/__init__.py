@@ -1,1 +1,1 @@
-"""Tests for modular ROADGUARD edge modules."""
+"""Tests for modular NEXUS edge modules."""
