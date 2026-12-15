@@ -142,6 +142,30 @@
     <strong>Safety guidance</strong>
     <span>When input is missing or stale, treat risk as UNKNOWN. Follow posted road guidance and use normal safe-driving precautions.</span>
   </div>
+  {% elif slug == 'accident-detection' %}
+  <div class="testing-controls">
+    <label>Vehicle ID<input id="e1-vehicle" type="text" value="VEHICLE_001"></label>
+    <label>Acceleration g<input id="e1-acceleration" type="number" min="0" max="32" step="0.1" value="3"></label>
+    <label>Gyroscope dps<input id="e1-gyro" type="number" min="0" max="500" step="1" value="190"></label>
+    <label><input id="e1-vibration" type="checkbox" checked> Vibration detected</label>
+    <button type="button" id="e1-suspect">Test suspected accident</button>
+    <button type="button" id="e1-cancel">Cancel false alert</button>
+    <button type="button" id="e1-confirm">Confirm accident</button>
+  </div>
+  <div id="e1-status" class="guidance-strip"><strong>Confirmation state:</strong><span>NORMAL</span></div>
+  {% elif slug == 'hotspot-map' %}
+  <div class="testing-controls">
+    <button type="button" id="e2-build">Build demonstration hotspots</button>
+  </div>
+  <div id="e2-hotspots" class="demo-grid" aria-live="polite">No historical hotspots loaded.</div>
+  {% elif slug == 'weather-monitoring' %}
+  <div class="testing-controls">
+    <label>Vehicle ID<input id="e6-vehicle" type="text" value="VEHICLE_001"></label>
+    <label>Latitude<input id="e6-lat" type="number" min="-90" max="90" step="0.000001" value="51.5074"></label>
+    <label>Longitude<input id="e6-lon" type="number" min="-180" max="180" step="0.000001" value="-0.1278"></label>
+    <button type="button" id="e6-load">Load GPS weather</button>
+  </div>
+  <div id="e6-weather" class="demo-grid" aria-live="polite">Weather not requested.</div>
   {% elif slug == 'system-settings' %}
   <div class="settings-overview">
     <div class="section-title"><div><p class="eyebrow">LOCAL SERVICE CONFIGURATION</p><h3>Configuration keys</h3></div><span class="status-pill">VALUES HIDDEN</span></div>
@@ -545,6 +569,97 @@
         preview.removeAttribute("src");
         document.getElementById("privacy-label").textContent =
           "CAMERA PREVIEW UNAVAILABLE · PRIVACY CLOSED";
+      });
+    }
+    if (page === "accident-detection") {
+      const refreshE1 = async () => {
+        const response = await proxy("intelligence/e1/status");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "E1 status unavailable");
+        const status = data.status;
+        document.getElementById("e1-status").innerHTML =
+          `<strong>Confirmation state:</strong><span>${status.status}${status.countdown_remaining ? ` · ${status.countdown_remaining}s remaining` : ""}</span>`;
+      };
+      document.getElementById("e1-suspect").addEventListener("click", async () => {
+        const body = {
+          vehicle_id: document.getElementById("e1-vehicle").value,
+          acceleration_g: Number(document.getElementById("e1-acceleration").value),
+          gyroscope_dps: Number(document.getElementById("e1-gyro").value),
+          vibration: document.getElementById("e1-vibration").checked,
+          source: "SIMULATED_TEST",
+        };
+        const response = await proxy("intelligence/e1/suspect", "POST", body);
+        const data = await response.json();
+        if (!response.ok) output.textContent = data.detail || "Could not evaluate suspected accident.";
+        await refreshE1();
+      });
+      document.getElementById("e1-cancel").addEventListener("click", async () => {
+        const response = await proxy("intelligence/e1/cancel", "POST");
+        if (!response.ok) output.textContent = "No active suspected accident to cancel.";
+        await refreshE1();
+      });
+      document.getElementById("e1-confirm").addEventListener("click", async () => {
+        const response = await proxy("intelligence/e1/confirm", "POST");
+        const data = await response.json();
+        if (!response.ok) output.textContent = data.detail || "Could not confirm accident.";
+        await refreshE1();
+      });
+      refreshE1().catch((error) => { output.textContent = error.message; });
+    }
+    if (page === "hotspot-map") {
+      const hotspotButton = document.getElementById("e2-build");
+      const loadHotspots = async () => {
+        const response = await proxy("intelligence/e2/hotspots");
+        const data = await response.json();
+        const container = document.getElementById("e2-hotspots");
+        container.replaceChildren();
+        if (!data.hotspots || data.hotspots.length === 0) {
+          container.textContent = "No historical hotspots loaded.";
+          return;
+        }
+        data.hotspots.forEach((hotspot) => {
+          const row = document.createElement("div");
+          row.className = "demo-value";
+          row.innerHTML = `<strong>${hotspot.name}</strong><span>${hotspot.risk_category} · ${hotspot.accident_count} records · severe ${Math.round(hotspot.severity_ratio * 100)}%</span><small>${hotspot.latitude}, ${hotspot.longitude}</small>`;
+          container.appendChild(row);
+        });
+      };
+      hotspotButton.addEventListener("click", async () => {
+        const response = await proxy("intelligence/e2/build", "POST");
+        if (!response.ok) output.textContent = "Hotspot build failed.";
+        await loadHotspots();
+      });
+      loadHotspots();
+    }
+    if (page === "weather-monitoring") {
+      document.getElementById("e6-load").addEventListener("click", async () => {
+        const container = document.getElementById("e6-weather");
+        container.textContent = "Loading public weather by vehicle GPS coordinates…";
+        const body = {
+          vehicle_id: document.getElementById("e6-vehicle").value,
+          latitude: Number(document.getElementById("e6-lat").value),
+          longitude: Number(document.getElementById("e6-lon").value),
+        };
+        const response = await proxy("intelligence/e6/weather", "POST", body);
+        const data = await response.json();
+        if (!response.ok) {
+          container.textContent = data.detail || "Public weather unavailable.";
+          return;
+        }
+        container.replaceChildren();
+        const current = data.current;
+        const fields = [
+          ["Temperature", `${current.temperature_2m}${data.units.temperature_2m || " C"}`],
+          ["Humidity", `${current.relative_humidity_2m}${data.units.relative_humidity_2m || "%"}`],
+          ["Precipitation", `${current.precipitation}${data.units.precipitation || " mm"}`],
+          ["Weather code", current.weather_code],
+        ];
+        fields.forEach(([label, value]) => {
+          const row = document.createElement("div");
+          row.className = "demo-value";
+          row.innerHTML = `<strong>${label}</strong><span>${value}</span>`;
+          container.appendChild(row);
+        });
       });
     }
     refresh();

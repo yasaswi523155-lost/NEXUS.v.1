@@ -134,7 +134,50 @@ async def ingest_reading(request: Request, message: Esp32SensorMessage):
         "source": "ESP32_SENSOR",
         "timestamp": timestamp.isoformat(),
         "device_id": message.device_id,
+        "vibration": message.vibration,
+        "gps": message.gps.model_dump(mode="python") if message.gps else None,
+        "dht11": message.dht11.model_dump(mode="python") if message.dht11 else None,
+        "rain_detected": message.rain_detected,
     })
+    connection.execute(
+        """INSERT INTO vehicles
+           (vehicle_id, display_name, connection_state, last_seen_at, updated_at)
+           VALUES (?, ?, 'CONNECTED', ?, ?)
+           ON CONFLICT(vehicle_id) DO UPDATE SET
+             connection_state='CONNECTED',
+             last_seen_at=excluded.last_seen_at,
+             updated_at=excluded.updated_at""",
+        (message.device_id, message.device_id, timestamp.isoformat(), now.isoformat()),
+    )
+    if message.gps:
+        connection.execute(
+            """INSERT INTO gps_readings
+               (vehicle_id, latitude, longitude, speed_kmh, accuracy_m, timestamp, source)
+               VALUES (?, ?, ?, ?, ?, ?, 'ESP32_SENSOR')""",
+            (
+                message.device_id,
+                message.gps.latitude,
+                message.gps.longitude,
+                message.gps.speed_kmh,
+                message.gps.accuracy_m,
+                timestamp.isoformat(),
+            ),
+        )
+    if message.dht11 or message.rain_detected is not None:
+        connection.execute(
+            """INSERT INTO weather_readings
+               (vehicle_id, latitude, longitude, temperature_c, humidity_percent,
+                precipitation_mm, weather_code, visibility_m, source, timestamp)
+               VALUES (?, NULL, NULL, ?, ?, ?, NULL, NULL, 'ESP32_SENSOR', ?)""",
+            (
+                message.device_id,
+                message.dht11.temperature_c if message.dht11 else None,
+                message.dht11.humidity_percent if message.dht11 else None,
+                1.0 if message.rain_detected else 0.0 if message.rain_detected is not None else None,
+                timestamp.isoformat(),
+            ),
+        )
+    connection.commit()
     request.app.state.runtime.add_event(
         "sensor_reading_accepted",
         {"device_id": message.device_id, "sequence_number": message.sequence_number},

@@ -54,6 +54,8 @@ class ApplicationFactoryTests(unittest.TestCase):
             "/risk-prediction",
             "/privacy-telemetry",
             "/system-settings",
+            "/hotspot-map",
+            "/weather-monitoring",
         ]
 
         for path in paths:
@@ -63,6 +65,7 @@ class ApplicationFactoryTests(unittest.TestCase):
                 self.assertIn(b"Main navigation", response.data)
                 self.assertIn(b"OPERATOR VIEW", response.data)
                 self.assertIn(b'id="risk-chatbot"', response.data)
+                self.assertIn(b'id="theme-toggle"', response.data)
 
     def test_requested_modules_are_available_in_shared_navigation(self):
         response = self.client.get("/dashboard")

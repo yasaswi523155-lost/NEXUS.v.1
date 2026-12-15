@@ -46,6 +46,8 @@ The Flask pages include a floating Safety Assistant that polls the local FastAPI
 
 Driver monitoring remains opt-in: on the dashboard, click **Webcam Start** to open the chosen local camera and **Webcam Stop** to release it. Face/eye processing is local; the preview leaves only the eye regions visible, and missing or multiple faces produce a fully blurred preview. Weather is requested only after a city is entered on Analytics, and no real traffic-density feed is connected.
 
+Optional local YOLO face detection supplements the existing MediaPipe eye-landmark processing. Install `ultralytics`, set `NEXUS_YOLO_FACE_MODEL` to a local YOLO face-detection weights file, and restart the API. The weights must include a class named `face`. The model runs on CPU only after the camera is explicitly started; no model is downloaded automatically. This detects face regions only and does not recognize or track identities. Without the package or weights, the dashboard reports the detector as unavailable or not configured.
+
 `ROADGUARD_DEBUG` defaults to false. Keep debug mode disabled outside local development and set a unique `ROADGUARD_SECRET_KEY` before deployment. `ROADGUARD_DATABASE_PATH` can be set to change the SQLite file path.
 
 ## Project phases

@@ -13,6 +13,19 @@ from detection.privacy_filter import (
     blur_frame,
     eyes_only_preview,
 )
+from detection.yolo_face_detector import YOLOFaceDetector
+
+
+class YOLOFaceDetectorTests(unittest.TestCase):
+    def test_detector_reports_unconfigured_without_local_weights(self):
+        detector = YOLOFaceDetector(model_path="")
+        result = detector.detect(None)
+        self.assertEqual(result["status"], "NOT_CONFIGURED")
+        self.assertIsNone(result["face_count"])
+
+    def test_detector_reports_missing_local_model(self):
+        detector = YOLOFaceDetector(model_path="missing-yolo-face-model.pt")
+        self.assertEqual(detector.detect(None)["status"], "MODEL_FILE_NOT_FOUND")
 
 
 class EyeEARTests(unittest.TestCase):

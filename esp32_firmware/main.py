@@ -16,6 +16,8 @@ BUZZER_PIN = 25
 RED_LED_PIN = 26
 GREEN_LED_PIN = 27
 AMBER_LED_PIN = 18
+VIBRATION_PIN = 32
+CANCEL_PIN = 33
 
 
 trig = Pin(TRIG_PIN, Pin.OUT)
@@ -26,6 +28,8 @@ buzzer = Pin(BUZZER_PIN, Pin.OUT, value=0)
 red_led = Pin(RED_LED_PIN, Pin.OUT, value=0)
 green_led = Pin(GREEN_LED_PIN, Pin.OUT, value=1)
 amber_led = Pin(AMBER_LED_PIN, Pin.OUT, value=0)
+vibration_sensor = Pin(VIBRATION_PIN, Pin.IN, Pin.PULL_UP)
+cancel_button = Pin(CANCEL_PIN, Pin.IN, Pin.PULL_UP)
 i2c = I2C(0, scl=Pin(22), sda=Pin(21), freq=100000)
 MPU_ADDR = 0x68
 ACCEL_OFFSET = [0, 0, 0]
@@ -152,6 +156,13 @@ if mpu_ready:
 
 clock_synced = False
 while True:
+    vibration_detected = vibration_sensor.value() == 0
+    if cancel_button.value() == 0:
+        try:
+            urequests.post(SERVER_URL.replace("/api/sensors/readings", "/api/intelligence/e1/cancel"),
+                           data="{}", headers={"Content-Type": "application/json"}).close()
+        except Exception as error:
+            print("Cancellation upload failed:", error)
     distance = read_ultrasonic_cm()
     ldr_raw = ldr.read()
     mpu_data = None
@@ -169,11 +180,19 @@ while True:
         "acceleration": mpu_data["acceleration"] if mpu_data else None,
         "gyroscope": mpu_data["gyroscope"] if mpu_data else None,
         "ldr_raw": ldr_raw,
+        "vibration": vibration_detected,
+        "gps": None,
+        "dht11": None,
+        "rain_detected": None,
         "sensor_validity": {
             "ultrasonic": distance is not None,
             "mpu6050_accel": mpu_valid,
             "mpu6050_gyro": mpu_valid,
             "ldr": 0 <= ldr_raw <= 4095,
+            "vibration": True,
+            "gps": False,
+            "dht11": False,
+            "rain": False,
         },
     }
     if connect_wifi():

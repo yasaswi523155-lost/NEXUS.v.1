@@ -24,6 +24,7 @@ from backend.app.modules.module_4_driver_drowsiness.service import DrowsinessSer
 from backend.app.modules.module_5_privacy_preservation.service import PrivacyService
 from backend.app.common.simulation.api import router as simulation_router
 from backend.app.modules.module_4_driver_drowsiness.api import router as laptop_camera_router
+from backend.modules.intelligent_modules import router as intelligent_modules_router
 
 
 @asynccontextmanager
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     application.include_router(laptop_system_router)
     application.include_router(simulation_router)
     application.include_router(laptop_camera_router)
+    application.include_router(intelligent_modules_router)
     return application
 
 

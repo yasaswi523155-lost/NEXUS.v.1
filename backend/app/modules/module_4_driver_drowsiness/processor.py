@@ -10,6 +10,7 @@ from detection.drowsiness_detection import DrowsinessAnalyzer
 from detection.eye_detection import EyeEARProcessor, calculate_ear
 from detection.face_detection import MediaPipeFaceDetector
 from detection.privacy_filter import eyes_only_preview
+from detection.yolo_face_detector import YOLOFaceDetector
 
 class DrowsinessProcessor:
     def __init__(self, state: RuntimeState, alarm: LaptopAlarm) -> None:
@@ -17,6 +18,7 @@ class DrowsinessProcessor:
         self.alarm = alarm
         self.config = DrowsinessConfig()
         self.detector = MediaPipeFaceDetector()
+        self.yolo_face_detector = YOLOFaceDetector()
         self.ear_processor = EyeEARProcessor(smoothing_samples=5)
         self.calibrator = EARCalibrator(sample_count=30)
         self.analyzer = DrowsinessAnalyzer(
@@ -51,6 +53,7 @@ class DrowsinessProcessor:
         return self.state.snapshot()["drowsiness"]
 
     def process(self, frame):
+        yolo_face_detection = self.yolo_face_detector.detect(frame)
         height, width = frame.shape[:2]
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         faces = self.detector.process_all(rgb)
@@ -124,6 +127,7 @@ class DrowsinessProcessor:
             "fps": self.state.snapshot()["camera"]["fps"],
             "last_timestamp": timestamp,
             "alarm_active": self.alarm.is_active(),
+            "yolo_face_detection": yolo_face_detection,
         })
         self.history.append({
             "timestamp": timestamp,
@@ -230,6 +234,7 @@ class DrowsinessProcessor:
 
     def close(self) -> None:
         self.detector.close()
+        self.yolo_face_detector.close()
         self.alarm.stop_alarm()
 
     def _apply_simulated_status(self) -> dict:

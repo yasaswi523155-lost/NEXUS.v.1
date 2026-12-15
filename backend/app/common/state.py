@@ -41,6 +41,12 @@ class RuntimeState:
             "last_timestamp": None,
             "alarm_active": False,
             "manual_blink_test": False,
+            "yolo_face_detection": {
+                "status": "NOT_CONFIGURED",
+                "face_count": None,
+                "confidence": None,
+                "error": None,
+            },
         }
         self.sensor: dict[str, Any] = {}
         self.demo: dict[str, Any] = {
@@ -50,6 +56,16 @@ class RuntimeState:
             "objects": [],
             "alerts": [],
             "history": [],
+        }
+        self.crash_confirmation: dict[str, Any] = {
+            "status": "NORMAL",
+            "incident_id": None,
+            "suspected_at": None,
+            "countdown_seconds": 10,
+            "cancelled_at": None,
+            "confirmed_at": None,
+            "source": "NOT_CONNECTED",
+            "details": {},
         }
         self.events: list[dict[str, Any]] = []
 
@@ -73,6 +89,7 @@ class RuntimeState:
                     "alerts": list(self.demo["alerts"]),
                     "history": list(self.demo["history"]),
                 },
+                "crash_confirmation": dict(self.crash_confirmation),
                 "events": list(reversed(self.events[-50:])),
             }
 

@@ -32,6 +32,21 @@
     <span class="card-note">No accident-event detector is active</span>
   </article>
   <article class="metric-card overview-card">
+    <div class="metric-topline"><span class="card-label">Confirmed accidents</span><span class="metric-icon red" aria-hidden="true">C</span></div>
+    <strong class="status-value" id="overview-confirmed">0</strong>
+    <span class="card-note">Confirmed by the crash workflow</span>
+  </article>
+  <article class="metric-card overview-card">
+    <div class="metric-topline"><span class="card-label">Cancelled false alerts</span><span class="metric-icon green" aria-hidden="true">X</span></div>
+    <strong class="status-value" id="overview-cancelled">0</strong>
+    <span class="card-note">Recorded cancellation history</span>
+  </article>
+  <article class="metric-card overview-card">
+    <div class="metric-topline"><span class="card-label">Accident hotspots</span><span class="metric-icon blue" aria-hidden="true">H</span></div>
+    <strong class="status-value" id="overview-hotspots">NO DATA</strong>
+    <span class="card-note">No historical cluster loaded unless built</span>
+  </article>
+  <article class="metric-card overview-card">
     <div class="metric-topline"><span class="card-label">Current road risk</span><span class="metric-icon amber" aria-hidden="true">↗</span></div>
     <strong class="status-value" id="overview-risk" data-state="unknown">UNKNOWN</strong>
     <span class="card-note" id="overview-risk-source">Waiting for fresh input</span>
@@ -139,6 +154,7 @@
     </div>
     <dl class="live-values">
       <dt>Face detected</dt><dd id="face-detected">UNKNOWN</dd>
+      <dt>YOLO face detector</dt><dd id="yolo-face-status">NOT CONFIGURED</dd>
       <dt>Left / right eye</dt><dd><span id="left-eye">UNKNOWN</span> / <span id="right-eye">UNKNOWN</span></dd>
       <dt>Driver alertness</dt><dd id="drowsiness-status">UNKNOWN</dd>
       <dt>Eye status</dt><dd id="eye-status">UNKNOWN</dd>
@@ -341,6 +357,10 @@
         setText("camera-status", camera.status || "UNKNOWN");
         setText("camera-card-status", cameraLive ? "CONNECTED" : camera.status || "NOT STARTED");
         setText("face-detected", driver.face_detected ? "YES" : cameraLive ? "NO" : "UNKNOWN");
+        const yoloFace = driver.yolo_face_detection || {};
+        setText("yolo-face-status", yoloFace.status === "READY"
+          ? `READY · ${yoloFace.face_count == null ? "NO RESULT" : `${yoloFace.face_count} FACE(S)`}`
+          : yoloFace.status || "NOT CONFIGURED");
         setText("left-eye", driver.left_eye || "UNKNOWN");
         setText("right-eye", driver.right_eye || "UNKNOWN");
         setText("drowsiness-status", cameraLive ? driver.status || "UNKNOWN" : "UNKNOWN · CAMERA OFF");
@@ -447,6 +467,24 @@
         setText("overview-alerts", "UNAVAILABLE");
       }
     }
+    async function refreshIntelligenceCounts() {
+      try {
+        const [historyResponse, hotspotsResponse] = await Promise.all([
+          laptopRequest("intelligence/e1/history"),
+          laptopRequest("intelligence/e2/hotspots"),
+        ]);
+        const history = Array.isArray(historyResponse) ? historyResponse : [];
+        setText("overview-confirmed", history.filter((item) => item.status === "Confirmed Accident").length);
+        setText("overview-cancelled", history.filter((item) => item.status === "Cancelled Alert").length);
+        setText("overview-hotspots", hotspotsResponse.status === "AVAILABLE"
+          ? hotspotsResponse.hotspots.length
+          : "NO DATA");
+      } catch (error) {
+        setText("overview-confirmed", "UNAVAILABLE");
+        setText("overview-cancelled", "UNAVAILABLE");
+        setText("overview-hotspots", "UNAVAILABLE");
+      }
+    }
     const run = (action) => runAction(action);
     byId("camera-start").addEventListener("click", () => run(() =>
       laptopRequest("camera/start", "POST", {camera_index: Number(byId("camera-index").value)})));
@@ -487,9 +525,11 @@
     refreshLaptopStatus();
     refreshDemoOverview();
     refreshRecordedAlerts();
+    refreshIntelligenceCounts();
     window.setInterval(refreshLaptopStatus, 2000);
     window.setInterval(refreshDemoOverview, 3000);
     window.setInterval(refreshRecordedAlerts, 10000);
+    window.setInterval(refreshIntelligenceCounts, 10000);
   })();
 </script>
 {% endblock %}

@@ -85,6 +85,92 @@ class Database:
                 value TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )""",
+            """CREATE TABLE IF NOT EXISTS vehicles (
+                vehicle_id TEXT PRIMARY KEY,
+                display_name TEXT,
+                connection_state TEXT NOT NULL DEFAULT 'NOT CONNECTED',
+                last_seen_at TEXT,
+                updated_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS gps_readings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vehicle_id TEXT NOT NULL,
+                latitude REAL NOT NULL,
+                longitude REAL NOT NULL,
+                speed_kmh REAL,
+                accuracy_m REAL,
+                timestamp TEXT NOT NULL,
+                source TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS accident_confirmations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                incident_id TEXT UNIQUE NOT NULL,
+                vehicle_id TEXT NOT NULL,
+                status TEXT NOT NULL,
+                acceleration_g REAL,
+                gyroscope_dps REAL,
+                vibration INTEGER,
+                suspected_at TEXT,
+                confirmed_at TEXT,
+                cancelled_at TEXT,
+                latitude REAL,
+                longitude REAL,
+                details TEXT
+            )""",
+            """CREATE TABLE IF NOT EXISTS accident_hotspots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                latitude REAL NOT NULL,
+                longitude REAL NOT NULL,
+                accident_count INTEGER NOT NULL,
+                severe_count INTEGER NOT NULL,
+                severity_ratio REAL NOT NULL,
+                risk_category TEXT NOT NULL,
+                data_source TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS risk_predictions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vehicle_id TEXT,
+                timestamp TEXT NOT NULL,
+                model_status TEXT NOT NULL,
+                risk_level TEXT NOT NULL,
+                probability REAL,
+                inputs TEXT NOT NULL,
+                factors TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS weather_readings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vehicle_id TEXT,
+                latitude REAL,
+                longitude REAL,
+                temperature_c REAL,
+                humidity_percent REAL,
+                precipitation_mm REAL,
+                weather_code INTEGER,
+                visibility_m REAL,
+                source TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS emergency_contacts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS notification_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                incident_id TEXT NOT NULL,
+                contact_id INTEGER,
+                phone TEXT,
+                channel TEXT NOT NULL,
+                status TEXT NOT NULL,
+                message TEXT NOT NULL,
+                maps_url TEXT,
+                timestamp TEXT NOT NULL,
+                UNIQUE(incident_id, contact_id, channel)
+            )""",
         ]
         for statement in statements:
             self.connection.execute(statement)
